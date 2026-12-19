@@ -1,4 +1,24 @@
+import com.android.build.api.dsl.VariantDimension
 import java.util.Properties
+
+// Las credenciales del timbre se compilan en BuildConfig, asi que decidir en que
+// build types entran es decidir que APK las lleva dentro. Un release publicado no
+// puede llevarlas: el repo es publico.
+fun VariantDimension.wiboxCredentials(
+    account: String,
+    password: String,
+    clientId: String,
+    unlockPassword: String,
+    apiToken: String,
+) {
+    buildConfigField("String", "WIBOX_ACCOUNT", "\"$account\"")
+    buildConfigField("String", "WIBOX_PASSWORD", "\"$password\"")
+    buildConfigField("String", "WIBOX_CLIENT_ID", "\"$clientId\"")
+    buildConfigField("String", "WIBOX_UNLOCK_PASSWORD", "\"$unlockPassword\"")
+    buildConfigField("String", "WIBOX_API_TOKEN", "\"$apiToken\"")
+}
+
+fun VariantDimension.emptyCredentials() = wiboxCredentials("", "", "", "", "")
 
 plugins {
     alias(libs.plugins.android.application)
@@ -24,12 +44,27 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { file(it).exists() } == true
 
+// Un build privado lleva las credenciales dentro; hay que pedirlo a mano con
+// -Pwibox.privateRelease=true y ese APK NO se publica.
+val wiboxPrivateRelease = (findProperty("wibox.privateRelease") as String?).toBoolean()
+
 val wiboxAccount = localOrEnv("wibox.account", "WIBOX_ACCOUNT")
 val wiboxPassword = localOrEnv("wibox.password", "WIBOX_PASSWORD")
 val wiboxClientId = localOrEnv("wibox.clientId", "WIBOX_CLIENT_ID")
 val wiboxUnlockPassword = localOrEnv("wibox.unlockPassword", "WIBOX_UNLOCK_PASSWORD")
 val wiboxApiToken = localOrEnv("wibox.apiToken", "WIBOX_API_TOKEN")
 val wiboxApiPort = localOrEnv("wibox.apiPort", "WIBOX_API_PORT").ifEmpty { "8087" }
+
+fun VariantDimension.localCredentials() = wiboxCredentials(
+    account = wiboxAccount,
+    password = wiboxPassword,
+    clientId = wiboxClientId,
+    unlockPassword = wiboxUnlockPassword,
+    apiToken = wiboxApiToken,
+)
+
+// Un APK con las credenciales dentro no puede llamarse igual que uno publicable.
+if (wiboxPrivateRelease) base.archivesName = "wibox-private"
 
 android {
     namespace = "dev.nacho.wibox"
@@ -42,11 +77,10 @@ android {
         versionCode = 5
         versionName = "0.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "WIBOX_ACCOUNT", "\"$wiboxAccount\"")
-        buildConfigField("String", "WIBOX_PASSWORD", "\"$wiboxPassword\"")
-        buildConfigField("String", "WIBOX_CLIENT_ID", "\"$wiboxClientId\"")
-        buildConfigField("String", "WIBOX_UNLOCK_PASSWORD", "\"$wiboxUnlockPassword\"")
-        buildConfigField("String", "WIBOX_API_TOKEN", "\"$wiboxApiToken\"")
+        // Las credenciales van vacias por defecto y solo se rellenan en los build
+        // types que las necesitan, para que un release no las lleve dentro.
+        // El puerto no es un secreto.
+        emptyCredentials()
         buildConfigField("int", "WIBOX_API_PORT", wiboxApiPort)
     }
 
@@ -62,7 +96,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Las credenciales existen para las sondas locales, que es trabajo de
+            // depuracion, asi que viven aqui.
+            localCredentials()
+        }
         release {
+            // Un build privado se nombra distinto a proposito: el aviso por consola
+            // se pierde en cuanto Gradle reutiliza la cache de configuracion, el
+            // nombre del fichero no.
+            if (wiboxPrivateRelease) localCredentials()
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true

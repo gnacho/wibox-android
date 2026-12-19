@@ -59,18 +59,32 @@ developer runs day to day:
   versioned. A published APK must not carry them either. Without them the app falls
   back to the pure Kotlin path and says so in the log, so the build is usable; the
   live view over the vendor tunnel is the part that is missing.
-- **No credentials.** The doorbell credentials in `local.properties` are compiled
-  into `BuildConfig` for every build type, so a release built on a machine that has
-  them ships them inside `classes.dex` (see #57). Build the release with a
-  `local.properties` that only holds `sdk.dir`.
+- **No credentials.** The doorbell credentials only go into `debug`, which is where
+  the local probes that need them run. A release build leaves those `BuildConfig`
+  fields empty, and the app falls back to its normal flow: accepting an invitation
+  from the app stores an account of its own.
 
-In other words, the publishable APK is what a clean clone produces. Worth checking
-before uploading:
+In other words, the publishable APK is what a clean clone produces. Check it before
+uploading:
 
 ```sh
-unzip -l app/build/outputs/apk/release/app-release.apk | grep libqv-p2p   # must find nothing
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+tools/check-release-apk.sh
 ```
+
+It refuses a build that bundles the vendor SDK, that carries any credential long
+enough to search for in the dex, or that is not signed. The four-digit unlock
+password cannot be searched for without crying wolf, so what keeps it out is the
+build type, not the check.
+
+If you do need a build with the credentials inside, for local probes against a real
+doorbell, ask for it explicitly:
+
+```sh
+./gradlew :app:assembleRelease -Pwibox.privateRelease=true
+```
+
+That one comes out as `wibox-private-release.apk` instead of `app-release.apk`, so
+it cannot be uploaded by mistake, and `check-release-apk.sh` refuses it.
 
 ## Commands
 
