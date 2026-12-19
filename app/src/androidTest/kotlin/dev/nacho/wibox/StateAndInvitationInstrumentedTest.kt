@@ -85,6 +85,6 @@ class StateAndInvitationInstrumentedTest {
     }
 
     private fun launch(scenario: AppScenario) {
-        compose.setContent { WiboxApp(buildRepository(scenario)) }
+        compose.setContent { WiboxApp(buildRepository(scenario), buildUpdateViewModel()) }
     }
 }

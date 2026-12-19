@@ -4,12 +4,15 @@
     <!-- The external-api module requires API 28 for SigningInfo; this app keeps
          minSdk 26 and the API service answers UNSUPPORTED below API 28. -->
     <uses-sdk tools:overrideLibrary="dev.nacho.wibox.externalapi" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The in-app updater hands the downloaded APK to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature
         android:name="android.hardware.camera.any"
         android:required="false" />
@@ -64,5 +67,16 @@
                 <action android:name="dev.nacho.wibox.externalapi.BIND" />
             </intent-filter>
         </service>
+
+        <!-- The downloaded update APK, read only by the system installer. -->
+        <provider
+            android:name="dev.nacho.wibox.update.UpdateFileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
     </application>
 </manifest>

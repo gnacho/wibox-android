@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -64,11 +65,17 @@ import dev.nacho.wibox.core.cloud.DeviceRole
 import dev.nacho.wibox.core.cloud.ProviderEventType
 import dev.nacho.wibox.data.AppScenario
 import dev.nacho.wibox.data.MediaKind
+import dev.nacho.wibox.update.InstallPermissionDialog
+import dev.nacho.wibox.update.UpdateDialog
+import dev.nacho.wibox.update.UpdateUiState
+import dev.nacho.wibox.update.UpdateViewModel
 import dev.nacho.wibox.ui.live.LastFrameStore
 import dev.nacho.wibox.ui.live.LiveActivity
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +87,7 @@ fun MainScreen(
     eventsViewModel: EventsViewModel,
     galleryViewModel: GalleryViewModel,
     settingsViewModel: SettingsViewModel,
+    updateViewModel: UpdateViewModel,
     navigator: AppNavigator,
     onExit: () -> Unit,
 ) {
@@ -88,6 +96,8 @@ fun MainScreen(
     val eventsState by eventsViewModel.state.collectAsStateWithLifecycle()
     val galleryState by galleryViewModel.state.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     LaunchedEffect(sessionViewModel) { navigator.setMainTabHandler(sessionViewModel::selectTab) }
     BoxWithConstraints(
         modifier = Modifier
@@ -151,7 +161,16 @@ fun MainScreen(
                         MainTab.DEVICES -> DevicesScreen(devicesState, devicesViewModel, navigator)
                         MainTab.EVENTS -> EventsScreen(eventsState, devicesState, eventsViewModel, navigator)
                         MainTab.GALLERY -> GalleryScreen(galleryState, galleryViewModel, navigator)
-                        MainTab.SETTINGS -> SettingsScreen(settingsState, devicesState, settingsViewModel, navigator, onExit)
+                        MainTab.SETTINGS -> SettingsScreen(
+                            settingsState,
+                            devicesState,
+                            settingsViewModel,
+                            updateState,
+                            updateViewModel::checkNow,
+                            updateViewModel::showAnnouncement,
+                            navigator,
+                            onExit,
+                        )
                     }
                 }
                 when {
@@ -170,6 +189,34 @@ fun MainScreen(
                     !expanded -> WiboxBottomNavigation(sessionState.selectedTab, sessionViewModel::selectTab)
                 }
             }
+        }
+
+        // The updater only ever shows over the resting device list: never over the live
+        // view (a separate activity), an incoming call (another route) or a modal dialog.
+        val atRest = sessionState.selectedTab == MainTab.DEVICES
+        if (atRest && updateState.update != null && !updateState.announced) {
+            UpdateDialog(
+                state = updateState,
+                onDownload = updateViewModel::download,
+                onInstall = updateViewModel::install,
+                onOpenRelease = { url ->
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, url.toUri())
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                },
+                onLater = updateViewModel::dismissAnnouncement,
+                onSkip = updateViewModel::skip,
+                onCancelDownload = updateViewModel::cancelDownload,
+            )
+        }
+        if (atRest && updateState.needsInstallPermission) {
+            InstallPermissionDialog(
+                onAllow = updateViewModel::openInstallSettings,
+                onDismiss = updateViewModel::installPermissionHandled,
+            )
         }
     }
 }
@@ -622,6 +669,9 @@ private fun SettingsScreen(
     state: SettingsUiState,
     devices: DevicesUiState,
     viewModel: SettingsViewModel,
+    updateState: UpdateUiState,
+    onCheckUpdates: () -> Unit,
+    onShowUpdate: () -> Unit,
     navigator: AppNavigator,
     onExit: () -> Unit,
 ) {
@@ -649,6 +699,11 @@ private fun SettingsScreen(
             tag = "settings_vibration",
         )
         WiboxOptionRow(stringResource(R.string.about), { navigator.navigateInventory("about") }, tag = "about_button", topMargin = 10.dp)
+        UpdateRow(
+            state = updateState,
+            onCheck = onCheckUpdates,
+            onShow = onShowUpdate,
+        )
         WiboxOptionRow(
             text = "Cambiar red WiFi",
             onClick = {
@@ -754,6 +809,61 @@ fun scenarioLabel(scenario: AppScenario): String = when (scenario) {
     AppScenario.PERMISSION -> stringResource(R.string.permission_required)
     AppScenario.ACTION_PENDING -> stringResource(R.string.action_pending)
     AppScenario.ACTION_FAILURE -> stringResource(R.string.action_failed)
+}
+
+/**
+ * "Check for updates": asks GitHub when nothing is known, and reopens the announcement when a
+ * newer release was already found.
+ */
+@Composable
+private fun UpdateRow(state: UpdateUiState, onCheck: () -> Unit, onShow: () -> Unit) {
+    val release = state.update?.latest
+    val subtitle = when {
+        state.checking -> stringResource(R.string.update_checking)
+        state.ready != null -> stringResource(R.string.update_ready, state.ready)
+        release != null -> stringResource(R.string.update_available_row, release.version)
+        else -> null
+    }
+    Surface(
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .testTag("update_check_row"),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(enabled = !state.checking, role = Role.Button, onClick = {
+                    if (release != null) onShow() else onCheck()
+                })
+                .padding(start = 20.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.update_check),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 private data class PendingAction(val deviceId: String, val type: ActionType)

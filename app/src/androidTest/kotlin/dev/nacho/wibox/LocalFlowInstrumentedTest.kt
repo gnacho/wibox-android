@@ -20,7 +20,7 @@ class LocalFlowInstrumentedTest {
 
     @Test
     fun startupTabsPreviewActionAndQrAddWorkEndToEndLocally() {
-        compose.setContent { WiboxApp(buildRepository()) }
+        compose.setContent { WiboxApp(buildRepository(), buildUpdateViewModel()) }
         compose.awaitTag("device_list")
         compose.tag("device_list").assertIsDisplayed()
         compose.tag("action_unlock_DEMO7410001").performClick()

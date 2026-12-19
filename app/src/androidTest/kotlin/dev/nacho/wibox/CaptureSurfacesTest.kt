@@ -39,7 +39,7 @@ class CaptureSurfacesTest {
     }
 
     private fun launch(scenario: AppScenario = AppScenario.NORMAL) {
-        compose.setContent { WiboxApp(buildRepository(scenario)) }
+        compose.setContent { WiboxApp(buildRepository(scenario), buildUpdateViewModel()) }
     }
 
     private fun captureSurface(name: String) {

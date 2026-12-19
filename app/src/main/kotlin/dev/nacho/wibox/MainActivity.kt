@@ -5,9 +5,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import dev.nacho.wibox.update.UpdateViewModel
 
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as WiboxApplication).container }
+
+    private val updateViewModel: UpdateViewModel by viewModels {
+        val app = application as WiboxApplication
+        UpdateViewModel.factory(
+            app.updateRepository,
+            app.updateInstaller,
+            BuildConfig.VERSION_NAME,
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -16,6 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             WiboxApp(
                 repository = container.repository,
+                updateViewModel = updateViewModel,
                 onExit = ::finish,
             )
         }
