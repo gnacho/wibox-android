@@ -74,8 +74,8 @@ android {
         applicationId = "dev.nacho.wibox"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.4.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Las credenciales van vacias por defecto y solo se rellenan en los build
         // types que las necesitan, para que un release no las lleve dentro.
