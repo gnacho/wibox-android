@@ -48,6 +48,30 @@ The detail of those fields, the order in which they appear in the QR code and th
 
 `local.properties`, credentials and tokens are not versioned.
 
+## Releases
+
+The APK attached to a release is signed with the key described in
+`keystore.properties` (kept out of git), and it is deliberately **not** the build a
+developer runs day to day:
+
+- **No vendor SDK.** `app/src/main/jniLibs/` and the client certificate and key in
+  `assets/` are proprietary and cannot be redistributed, which is why they are not
+  versioned. A published APK must not carry them either. Without them the app falls
+  back to the pure Kotlin path and says so in the log, so the build is usable; the
+  live view over the vendor tunnel is the part that is missing.
+- **No credentials.** The doorbell credentials in `local.properties` are compiled
+  into `BuildConfig` for every build type, so a release built on a machine that has
+  them ships them inside `classes.dex` (see #57). Build the release with a
+  `local.properties` that only holds `sdk.dir`.
+
+In other words, the publishable APK is what a clean clone produces. Worth checking
+before uploading:
+
+```sh
+unzip -l app/build/outputs/apk/release/app-release.apk | grep libqv-p2p   # must find nothing
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
 ## Commands
 
 ```bash

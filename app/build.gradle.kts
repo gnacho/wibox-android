@@ -15,6 +15,15 @@ val localProps = Properties().apply {
 fun localOrEnv(property: String, env: String): String =
     localProps.getProperty(property) ?: System.getenv(env) ?: ""
 
+// Clave de firma de release: fuera del repo, en keystore.properties (ignorado por
+// git). Sin ella el build sale sin firmar y Android no lo instala, asi que la
+// release solo se configura cuando el fichero existe.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { file(it).exists() } == true
+
 val wiboxAccount = localOrEnv("wibox.account", "WIBOX_ACCOUNT")
 val wiboxPassword = localOrEnv("wibox.password", "WIBOX_PASSWORD")
 val wiboxClientId = localOrEnv("wibox.clientId", "WIBOX_CLIENT_ID")
@@ -41,8 +50,20 @@ android {
         buildConfigField("int", "WIBOX_API_PORT", wiboxApiPort)
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
