@@ -67,6 +67,6 @@ class SecondaryFlowsInstrumentedTest {
     }
 
     private fun launch() {
-        compose.setContent { WiboxApp(buildRepository()) }
+        compose.setContent { WiboxApp(buildRepository(), buildUpdateViewModel()) }
     }
 }

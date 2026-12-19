@@ -270,4 +270,25 @@
     <string name="live_service_title">Live</string>
     <string name="live_service_text">Connected to the doorbell</string>
     <string name="firmware_local_hint">Version is read from the device local network. Tap check.</string>
+
+    <!-- Updates -->
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_available_row">Version %1$s available</string>
+    <string name="update_available_title">Version %1$s available</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_install">Install</string>
+    <string name="update_release_page">Release page</string>
+    <string name="update_later">Later</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_cancel">Cancel download</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_ready">Version %1$s ready to install</string>
+    <string name="update_up_to_date">This is the newest version</string>
+    <string name="update_check_failed">Could not reach GitHub</string>
+    <string name="update_rate_limited">GitHub is not accepting checks right now; try again later</string>
+    <string name="update_download_failed">The download failed</string>
+    <string name="update_permission_title">Allow installs</string>
+    <string name="update_permission_message">Android needs your permission for this app to install the update. Allow it in the system setting that opens next.</string>
+    <string name="update_permission_open">Open setting</string>
 </resources>

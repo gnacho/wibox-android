@@ -1,6 +1,7 @@
 package dev.nacho.wibox
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +33,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import dev.nacho.wibox.data.WiboxRepository
+import dev.nacho.wibox.update.UpdateMessage
+import dev.nacho.wibox.update.UpdateViewModel
 import dev.nacho.wibox.ui.AboutScreen
 import dev.nacho.wibox.ui.AddTypeScreen
 import dev.nacho.wibox.ui.AppDestinationRequest
@@ -83,6 +87,7 @@ import dev.nacho.wibox.ui.factoryFor
 @Composable
 fun WiboxApp(
     repository: WiboxRepository,
+    updateViewModel: UpdateViewModel,
     onExit: () -> Unit = {},
     navigator: AppNavigator = remember { AppNavigator() },
 ) {
@@ -99,6 +104,28 @@ fun WiboxApp(
         val snackbarHostState = remember { SnackbarHostState() }
         val activity = LocalActivity.current
         val consumedDeepLinks = rememberSaveable { mutableStateOf(emptySet<String>()) }
+
+        // Announce a newer release on start (at most once a day). The dialog itself only
+        // shows over the resting device list, never over the live view, an incoming call or
+        // a modal dialog.
+        val updateState by updateViewModel.state.collectAsStateWithLifecycle()
+        val updateContext = LocalContext.current
+        LaunchedEffect(Unit) { updateViewModel.checkOnStart() }
+        val updateUpToDate = stringResource(R.string.update_up_to_date)
+        val updateRateLimited = stringResource(R.string.update_rate_limited)
+        val updateCheckFailed = stringResource(R.string.update_check_failed)
+        val updateDownloadFailed = stringResource(R.string.update_download_failed)
+        LaunchedEffect(updateState.message) {
+            val message = updateState.message ?: return@LaunchedEffect
+            val text = when (message) {
+                UpdateMessage.UpToDate -> updateUpToDate
+                is UpdateMessage.RateLimited -> updateRateLimited
+                UpdateMessage.CheckFailed -> updateCheckFailed
+                UpdateMessage.DownloadFailed -> updateDownloadFailed
+            }
+            Toast.makeText(updateContext, text, Toast.LENGTH_LONG).show()
+            updateViewModel.messageShown()
+        }
 
         LaunchedEffect(sessionState.ready, activity?.intent) {
             val request = PushRelay.fromIntent(activity?.intent)
@@ -135,6 +162,7 @@ fun WiboxApp(
                 eventsViewModel = eventsViewModel,
                 galleryViewModel = galleryViewModel,
                 settingsViewModel = settingsViewModel,
+                updateViewModel = updateViewModel,
                 navigator = navigator,
                 onExit = onExit,
             )
@@ -156,6 +184,7 @@ private fun AppNavHost(
     eventsViewModel: EventsViewModel,
     galleryViewModel: GalleryViewModel,
     settingsViewModel: SettingsViewModel,
+    updateViewModel: UpdateViewModel,
     navigator: AppNavigator,
     onExit: () -> Unit,
 ) {
@@ -173,6 +202,7 @@ private fun AppNavHost(
                     eventsViewModel = eventsViewModel,
                     galleryViewModel = galleryViewModel,
                     settingsViewModel = settingsViewModel,
+                    updateViewModel = updateViewModel,
                     navigator = navigator,
                     onExit = onExit,
                 )
