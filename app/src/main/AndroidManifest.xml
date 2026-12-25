@@ -43,9 +43,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Not exported: it holds the door open button and starts a session by itself. -->
         <activity
             android:name="dev.nacho.wibox.ui.live.LiveActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:resizeableActivity="true" />
