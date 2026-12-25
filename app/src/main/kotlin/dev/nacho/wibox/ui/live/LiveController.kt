@@ -189,7 +189,7 @@ class LiveController(
         }
     }
 
-    fun start(deviceId: String, autoUnlock: Boolean = false, channel: Int = 1, stream: Int = 2) {
+    fun start(deviceId: String, channel: Int = 1, stream: Int = 2) {
         android.util.Log.d("WIBOX-LIVE", "start($deviceId) state=" + _state.value)
         timedOut.value = false
         // En vivo siempre reconecta: si la sesion esta viva pero sin imagen, el
@@ -254,12 +254,6 @@ class LiveController(
                     _videoReady.value = false
                     startVideo(session)
                     _state.value = LiveUiState.Live
-                    if (autoUnlock) {
-                        scope.launch {
-                            kotlinx.coroutines.delay(20_000)
-                            unlock()
-                        }
-                    }
                     var frameCount = 0
                     val collectJob = scope.launch {
                         session.frames.collect { frame ->

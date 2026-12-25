@@ -44,7 +44,6 @@ class LiveActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         deviceId = intent.getStringExtra(EXTRA_DEVICE_ID) ?: ""
         val autoStart = intent.getBooleanExtra(EXTRA_AUTO_START, false)
-        val autoUnlock = intent.getBooleanExtra(EXTRA_AUTO_UNLOCK, false)
         val channel = intent.getIntExtra(EXTRA_CHANNEL, 1)
         val stream = intent.getIntExtra(EXTRA_STREAM, 2)
         dev.nacho.wibox.core.cloud.quii.LiveTuning.apParam =
@@ -62,7 +61,7 @@ class LiveActivity : ComponentActivity() {
         LiveSessionService.start(applicationContext)
         if (autoStart && deviceId.isNotBlank()) {
             android.util.Log.d("WIBOX-LIVE", "auto start -> ${'$'}deviceId")
-            liveController.start(deviceId, autoUnlock, channel, stream)
+            liveController.start(deviceId, channel, stream)
         }
         setContent {
             MaterialTheme {
@@ -118,7 +117,6 @@ class LiveActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_DEVICE_ID = "device_id"
         private const val EXTRA_AUTO_START = "auto_start"
-        private const val EXTRA_AUTO_UNLOCK = "auto_unlock"
         private const val EXTRA_CHANNEL = "channel"
         private const val EXTRA_STREAM = "stream"
         private const val EXTRA_AP = "ap"
