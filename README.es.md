@@ -4,6 +4,10 @@ Reimplementación Android en Kotlin de los flujos de Wibox (videoportero), const
 
 [Read this in English](README.md).
 
+> **El uso diario se ha trasladado a [portero](https://github.com/gnacho/portero)** y su app Android [portero-android](https://github.com/gnacho/portero-android): abrir en remoto (también con el timbre dormido), estado despierto/dormido, última imagen y directo, desde fuera de la LAN y sin SDK del fabricante en el móvil. Verificado en el timbre real el 26-Dic-2026.
+>
+> Esta app queda como herramienta de emparejamiento (aceptar el QR de invitación), grupos compartidos, ajustes del timbre, galería, la API externa Binder e investigación del protocolo. Está en modo mantenimiento: solo arreglos y seguridad, sin funciones nuevas de uso diario.
+
 ## Estructura
 
 - `core/cloud`: puerto provider-neutral (`WiboxProvider`), API tipada, modelos de dominio, autenticación OAuth, operaciones Shadow HTTP, `app_upgrade_check` y parsers de eventos con evidencia. No contiene UI.

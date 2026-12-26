@@ -4,6 +4,10 @@ Android reimplementation in Kotlin of the Wibox (video intercom) flows, built fr
 
 [Read this in Spanish](README.es.md).
 
+> **Daily use has moved to [portero](https://github.com/gnacho/portero)** and its Android app [portero-android](https://github.com/gnacho/portero-android): remote open (also when the doorbell is asleep), awake state, last picture and live view, reachable from outside the LAN and with no vendor SDK on the phone. Verified on the real doorbell on 26-Dec-2026.
+>
+> This app stays as the tool for pairing (accepting an invitation QR), share groups, doorbell settings, the gallery, the Binder external API and protocol research. It is in maintenance mode: fixes and security only, no new daily-use features.
+
 ## Structure
 
 - `core/cloud`: provider-neutral port (`WiboxProvider`), typed API, domain models, OAuth authentication, HTTP Shadow operations, `app_upgrade_check` and event parsers with evidence. No UI.
