@@ -41,3 +41,9 @@ core/cloud/src/test/kotlin/dev/nacho/wibox/core/cloud/WakeVariantLiveTest.kt
 # Sonda Go del enrolamiento (binario local)
 bridge/wibox-enrol
 bridge/bridge
+
+# Bytecode de Python: los scripts de analysis/ y scripts/ lo regeneran al
+# ejecutarse, y queda atado a la version del interprete (cpython-314).
+__pycache__/
+*.pyc
+*.pyo
