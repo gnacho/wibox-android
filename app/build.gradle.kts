@@ -84,6 +84,15 @@ android {
         buildConfigField("int", "WIBOX_API_PORT", wiboxApiPort)
     }
 
+    // AGP mete en el bloque de firma del APK la lista de dependencias cifrada con una
+    // clave de Google Play. Solo Play puede leerla y esta app se instala siempre desde
+    // el APK de las releases, asi que ahi no pinta nada y ademas impide que nadie pueda
+    // reproducir este build.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
