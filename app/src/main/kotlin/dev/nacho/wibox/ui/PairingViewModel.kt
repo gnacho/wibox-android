@@ -255,7 +255,7 @@ class PairingViewModel(
                         Log.d("WIBOX-ACCEPT", "BIND: invitation NULL -> DEMO uid=" + current.uid)
                         repository.bind(BindRequest(current.uid, current.name, current.model))
                     } else {
-                        Log.d("WIBOX-ACCEPT", "BIND: invitation PRESENTE -> REAL uid=" + current.uid + " code=" + current.invitation.inviteCode)
+                        Log.d("WIBOX-ACCEPT", "BIND: invitation PRESENTE -> REAL uid=" + current.uid)
                         repository.acceptInvitation(current.invitation, current.name)
                     }
                 }

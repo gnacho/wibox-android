@@ -583,7 +583,7 @@ class AppContainer(
             }
         },
         realInvitationAcceptor = { invitation, displayName ->
-            android.util.Log.d("WIBOX-ACCEPT", "ACCEPTOR: launching acceptShareInvitation deviceId=" + invitation.deviceId + " code=" + invitation.inviteCode)
+            android.util.Log.d("WIBOX-ACCEPT", "ACCEPTOR: launching acceptShareInvitation deviceId=" + invitation.deviceId)
             val acceptancePassword = java.util.UUID.randomUUID().toString()
             val acceptance: dev.nacho.wibox.core.cloud.ShareAcceptance
             try {
