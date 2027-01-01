@@ -209,7 +209,7 @@ class RbUdpTunnel(
                 if (stopped.get()) break else continue
             }
             val raw = packet.data.copyOf(packet.length)
-            if (raw.size < 4) continue
+            if (raw.size < 0x18) continue
             if (readU32Le(raw, 0) != RbUdpConstants.MARKER.toInt()) continue
             val status = readU32Le(raw, 0x14)
             when {
@@ -344,7 +344,11 @@ class RbUdpTunnel(
     }
 
     private suspend fun handleConnectFrameBytes(frame: ByteArray) {
-        val response = RbUdpPackets.parseKcpConnectResponse(frame)
+        val response = try {
+            RbUdpPackets.parseKcpConnectResponse(frame)
+        } catch (_: Exception) {
+            return
+        }
         println("WIBOX-TUNNEL CONNECT-FRAME connectId=%08x typeFlag=${response.typeFlag} destId=%08x".format(response.connectId, response.destId))
         if (response.connectId == RbUdpConstants.SRC_ID_BASE &&
             response.typeFlag == 1 &&
