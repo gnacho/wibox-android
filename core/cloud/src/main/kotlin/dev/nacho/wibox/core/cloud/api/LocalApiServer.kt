@@ -93,14 +93,20 @@ class LocalApiServer(
             runCatching {
                 socket.soTimeout = 10_000
                 val input = BufferedInputStream(socket.getInputStream())
-                val request = readRequest(input) ?: return
-                val response = route(request)
+                val response = try {
+                    route(readRequest(input) ?: return)
+                } catch (_: RequestTooLarge) {
+                    Response(413, """{"error":"request too large"}""")
+                }
                 writeResponse(socket.getOutputStream(), response)
             }.onFailure {
                 if (it !is SocketException) log("api request failed: ${it.message}")
             }
         }
     }
+
+    /** More than any request this API answers needs. */
+    private class RequestTooLarge : Exception()
 
     private data class Request(
         val method: String,
@@ -115,15 +121,18 @@ class LocalApiServer(
         val parts = requestLine.split(" ")
         if (parts.size < 2) return null
         val headers = mutableMapOf<String, String>()
+        var lines = 0
         while (true) {
             val line = readLine(input) ?: break
             if (line.isEmpty()) break
+            if (++lines > MAX_HEADERS) throw RequestTooLarge()
             val colon = line.indexOf(':')
             if (colon > 0) {
                 headers[line.substring(0, colon).trim().lowercase()] = line.substring(colon + 1).trim()
             }
         }
         val length = headers["content-length"]?.toIntOrNull() ?: 0
+        if (length > MAX_BODY) throw RequestTooLarge()
         val body = if (length > 0) {
             val buffer = ByteArray(length)
             var read = 0
@@ -151,6 +160,7 @@ class LocalApiServer(
             val value = input.read()
             if (value < 0) return if (builder.isEmpty()) null else builder.toString()
             if (value == '\n'.code) return builder.toString().trimEnd('\r')
+            if (builder.length >= MAX_LINE) throw RequestTooLarge()
             builder.append(value.toChar())
         }
     }
@@ -225,7 +235,14 @@ class LocalApiServer(
         400 -> "Bad Request"
         401 -> "Unauthorized"
         404 -> "Not Found"
+        413 -> "Payload Too Large"
         502 -> "Bad Gateway"
         else -> "Error"
+    }
+
+    private companion object {
+        const val MAX_LINE = 8 * 1024
+        const val MAX_HEADERS = 100
+        const val MAX_BODY = 64 * 1024
     }
 }

@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URL
 
 class LocalApiServerTest {
@@ -85,6 +86,36 @@ class LocalApiServerTest {
     fun unknownPathReturns404() {
         val (code, _) = get("/nope", bearer = "secret")
         assertEquals(404, code)
+    }
+
+    @Test
+    fun aRequestLargerThanTheApiNeedsIsRefused() {
+        val headers = "POST /open HTTP/1.1\r\nAuthorization: Bearer secret\r\n"
+        assertEquals("HTTP/1.1 413", raw(headers + "Content-Length: 2000000000\r\n\r\n"))
+        assertEquals("HTTP/1.1 413", raw("GET /health HTTP/1.1\r\nX-Long: " + "a".repeat(20_000) + "\r\n\r\n"))
+        assertEquals("HTTP/1.1 413", raw("GET /health HTTP/1.1\r\n" + "X-Many: a\r\n".repeat(500) + "\r\n"))
+        assertEquals(200, get("/health").first)
+    }
+
+    @Test
+    fun openDoorReadsTheDeviceFromTheBody() {
+        val body = "{\"device\":\"dev1\"}"
+        val head = "POST /open HTTP/1.1\r\nAuthorization: Bearer secret\r\nContent-Length: ${body.length}\r\n\r\n"
+        assertEquals("HTTP/1.1 200", raw(head + body))
+    }
+
+    /** The start of the status line for a request written by hand. */
+    private fun raw(request: String): String = Socket("127.0.0.1", serverPort).use { socket ->
+        socket.soTimeout = 3_000
+        socket.getOutputStream().run { write(request.toByteArray()); flush() }
+        val answer = ByteArray(12)
+        var read = 0
+        while (read < answer.size) {
+            val n = socket.getInputStream().read(answer, read, answer.size - read)
+            if (n < 0) break
+            read += n
+        }
+        String(answer, 0, read)
     }
 
     private fun get(path: String, bearer: String? = null): Pair<Int, String> {
