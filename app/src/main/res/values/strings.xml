@@ -269,6 +269,8 @@
     <string name="live_service_channel_description">Keeps the doorbell connection alive while you watch.</string>
     <string name="live_service_title">Live</string>
     <string name="live_service_text">Connected to the doorbell</string>
+    <string name="local_network_denied_live">Without local network access the live view goes through the cloud. You can allow it under Nearby devices in the app permissions.</string>
+    <string name="local_network_denied_api">Without local network access other devices cannot reach the API on this phone. You can allow it under Nearby devices in the app permissions.</string>
     <string name="firmware_local_hint">Version is read from the device local network. Tap check.</string>
 
     <!-- Updates -->

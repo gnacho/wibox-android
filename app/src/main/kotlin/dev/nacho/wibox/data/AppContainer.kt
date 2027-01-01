@@ -258,14 +258,15 @@ class AppContainer(
         // contra su IP y el video no pasa por la nube del fabricante.
         // Sin timbres vistos en LAN se lanza un barrido en segundo plano, para que
         // la siguiente apertura pueda ir por la via local sin esperar aqui.
-        if (lanDevices.isEmpty() && System.currentTimeMillis() - lastLanScanAt > 60_000) {
+        val lanBlocked = dev.nacho.wibox.LocalNetworkAccess.isBlocked(context)
+        if (!lanBlocked && lanDevices.isEmpty() && System.currentTimeMillis() - lastLanScanAt > 60_000) {
             lastLanScanAt = System.currentTimeMillis()
             appScope.launch {
                 runCatching { com.quvii.p2pv2.NativeP2PWake.lanScan(context, pem) }
                     .getOrNull()?.let { lanDevices = it }
             }
         }
-        val lan = lanDevices.firstOrNull { it.uid == deviceId }
+        val lan = lanDevices.firstOrNull { !lanBlocked && it.uid == deviceId }
         if (lan != null) {
             val direct = runCatching {
                 val t = dev.nacho.wibox.core.cloud.quii.TcpQuiiTransport(lan.ip, lan.streamPort, key, "WIBOX-LAN")
@@ -531,6 +532,7 @@ class AppContainer(
         firmwareInspector = LanFirmwareInspector(
             userAuthCloudFactory = userAuthCloudFactory,
             credentials = { provider.cloudCredentials() ?: (REAL_CLOUD_ACCOUNT to REAL_CLOUD_PASSWORD) },
+            localNetworkBlocked = { appContext?.let(dev.nacho.wibox.LocalNetworkAccess::isBlocked) ?: false },
         ),
         restore = {
             provider.initializeDemo(demoStore.load() ?: DemoFixtures.initial())

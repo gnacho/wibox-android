@@ -2,6 +2,7 @@ package dev.nacho.wibox
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +24,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dev.nacho.wibox.ApiService.start(this)
+        // Only the builds with the local API take connections from the network here.
+        if (BuildConfig.WIBOX_API_TOKEN.isNotEmpty()) {
+            LocalNetworkAccess.request(this) {
+                Toast.makeText(this, R.string.local_network_denied_api, Toast.LENGTH_LONG).show()
+            }
+        }
         enableEdgeToEdge()
         setContent {
             WiboxApp(

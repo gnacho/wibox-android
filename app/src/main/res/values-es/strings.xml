@@ -269,6 +269,8 @@
     <string name="live_service_channel_description">Mantiene la conexión con el timbre mientras ves el vídeo.</string>
     <string name="live_service_title">En directo</string>
     <string name="live_service_text">Conectado al timbre</string>
+    <string name="local_network_denied_live">Sin acceso a la red local, el directo va por la nube. Puedes permitirlo en Dispositivos cercanos, en los permisos de la app.</string>
+    <string name="local_network_denied_api">Sin acceso a la red local, otros equipos no llegan a la API de este móvil. Puedes permitirlo en Dispositivos cercanos, en los permisos de la app.</string>
     <string name="firmware_local_hint">La version se lee desde la red local del timbre. Pulsa comprobar.</string>
 
     <!-- Updates -->

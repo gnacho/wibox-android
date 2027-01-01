@@ -5,6 +5,8 @@
          minSdk 26 and the API service answers UNSUPPORTED below API 28. -->
     <uses-sdk tools:overrideLibrary="dev.nacho.wibox.externalapi" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 blocks the doorbell's own network without it. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
