@@ -25,6 +25,14 @@ class ApiService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
+    /**
+     * Android 15 y posteriores dan seis horas al dia a un servicio dataSync en
+     * segundo plano. Si no para al recibir este aviso, el sistema cierra la app.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
+    }
+
     override fun onDestroy() {
         runCatching { (application as? WiboxApplication)?.container?.stopLocalApi() }
         super.onDestroy()

@@ -41,6 +41,14 @@ class LiveSessionService : Service() {
         return START_NOT_STICKY
     }
 
+    /**
+     * Android 15 and later give a dataSync service six hours a day in the background, and close the
+     * app if it does not stop when told. Stopping here also closes the session, in [onDestroy].
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopSelf()
+    }
+
     override fun onDestroy() {
         releaseLocks()
         // Si el sistema mata la Activity sin onDestroy, el socket del live seguiria
