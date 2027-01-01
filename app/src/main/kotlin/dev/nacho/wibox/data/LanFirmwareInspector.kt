@@ -27,9 +27,16 @@ class LanFirmwareInspector(
     private val credentials: () -> Pair<String, String>?,
     private val cgi: DeviceCgiClient = DeviceCgiClient.default(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val localNetworkBlocked: () -> Boolean = { false },
 ) : FirmwareInspector {
 
     override suspend fun inspect(deviceId: String): FirmwareResult = withContext(dispatcher) {
+        if (localNetworkBlocked()) {
+            return@withContext FirmwareResult.Unavailable(
+                "la app no tiene permiso para usar la red local. Activa \"Dispositivos cercanos\" " +
+                    "en los permisos de la app.",
+            )
+        }
         val creds = credentials()
             ?: return@withContext FirmwareResult.Unavailable("sin credenciales guardadas del timbre")
         val password = try {

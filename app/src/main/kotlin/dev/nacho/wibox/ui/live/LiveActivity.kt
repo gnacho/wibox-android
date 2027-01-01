@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -32,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.nacho.wibox.LocalNetworkAccess
+import dev.nacho.wibox.R
 import dev.nacho.wibox.WiboxApplication
 
 /** Activity del live real (solo remoto: el timbre esta a kilometros). */
@@ -59,6 +62,10 @@ class LiveActivity : ComponentActivity() {
         val liveController = LiveController(container, applicationContext)
         controller = liveController
         LiveSessionService.start(applicationContext)
+        // No se espera a la respuesta: sin permiso la sesion va por el tunel remoto.
+        LocalNetworkAccess.request(this) {
+            Toast.makeText(this, R.string.local_network_denied_live, Toast.LENGTH_LONG).show()
+        }
         if (autoStart && deviceId.isNotBlank()) {
             android.util.Log.d("WIBOX-LIVE", "auto start -> ${'$'}deviceId")
             liveController.start(deviceId, channel, stream)
